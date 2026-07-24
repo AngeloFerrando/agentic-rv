@@ -1,0 +1,1 @@
+({destructive_remediation: true} -> (once[:6]{validated_approval: true} and once[:3]{checkpoint: true})) and ({external_report: true} -> not {contains_secret: true})

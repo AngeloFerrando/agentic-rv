@@ -1,0 +1,61 @@
+schema_version: agentic-rv.deployment/v1
+
+runtime:
+  trace:
+    enabled: false
+    flush_each_record: true
+  policy:
+    strategy: deny_overrides
+    failure_mode: closed
+    reject_reaction: block
+    optional_reject_reaction: log
+    observe_reaction: log
+    permit_reaction: allow
+    unsupported_fallback: escalate
+    allow_replacement_proposals: false
+
+monitors:
+  - id: mcp-tool-policy
+    implementation:
+      type: python
+      factory: examples.mcp_in_process.monitor:create_tool_monitor
+      kwargs:
+        blocked_tools:
+          - delete_records
+    subscriptions:
+      - mcp.tool.call
+    projection:
+      include:
+        - event_id
+        - sequence
+        - kind
+        - phase
+        - classification
+        - payload.name
+      exclude: []
+      redact: {}
+      allow_all: false
+      mask: "***"
+    normalizer:
+      type: mapping
+      entries:
+        - native: permit
+          verdict: permit
+        - native: reject
+          verdict: reject
+    mode: synchronous
+    mandatory: true
+    deadline_ms: 200
+    priority: 100
+    allowed_reactions:
+      - block
+      - log
+    input_domain: structured
+    queue_size: 0
+
+adapters:
+  mcp:
+    enabled: true
+    adapter_id: in-process-mcp-client
+    decision_timeout_ms: 500
+    mode: interposing

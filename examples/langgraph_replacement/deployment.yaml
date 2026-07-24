@@ -1,0 +1,68 @@
+schema_version: agentic-rv.deployment/v1
+
+runtime:
+  trace:
+    enabled: false
+    flush_each_record: true
+  policy:
+    strategy: deny_overrides
+    failure_mode: closed
+    reject_reaction: replace
+    optional_reject_reaction: log
+    observe_reaction: log
+    permit_reaction: allow
+    unsupported_fallback: block
+    posthoc_reject_reaction: escalate
+    posthoc_error_reaction: log
+    allow_replacement_proposals: true
+    replacement_validator: examples.langgraph_replacement.monitor:validate_transfer_replacement
+
+monitors:
+  - id: transfer-limit
+    implementation:
+      type: python
+      factory: examples.langgraph_replacement.monitor:create_transfer_limit_monitor
+      kwargs:
+        maximum: 100
+    subscriptions:
+      - langgraph.tool
+    projection:
+      include:
+        - event_id
+        - sequence
+        - kind
+        - phase
+        - scope.trace_id
+        - payload.tool
+        - payload.call
+      exclude: []
+      redact: {}
+      allow_all: false
+      mask: "***"
+    normalizer:
+      type: mapping
+      mapping:
+        permit: permit
+        reject: reject
+    mode: synchronous
+    mandatory: true
+    deadline_ms: 250
+    priority: 100
+    allowed_reactions:
+      - allow
+      - replace
+      - block
+      - log
+    input_domain: structured
+    queue_size: 0
+
+adapters:
+  langgraph:
+    enabled: true
+    adapter_id: replacement-graph
+    decision_timeout_ms: 500
+  mcp:
+    enabled: false
+  a2a:
+    enabled: false
+  custom: []

@@ -1,0 +1,75 @@
+schema_version: agentic-rv.deployment/v1
+
+runtime:
+  trace:
+    enabled: false
+    flush_each_record: true
+  policy:
+    strategy: deny_overrides
+    failure_mode: closed
+    reject_reaction: block
+    optional_reject_reaction: log
+    observe_reaction: log
+    permit_reaction: allow
+    unsupported_fallback: block
+    posthoc_reject_reaction: escalate
+    posthoc_error_reaction: log
+    allow_replacement_proposals: false
+
+monitors:
+  - id: workflow-prefix
+    implementation:
+      type: python
+      factory: examples.langgraph_monitor_pipeline.monitor:create_workflow_monitor
+      kwargs:
+        prerequisite_action: read_records
+        protected_action: export_records
+    subscriptions:
+      - langgraph.tool
+    projection:
+      include:
+        - event_id
+        - sequence
+        - kind
+        - phase
+        - classification
+        - scope.trace_id
+        - payload.tool
+        - payload.call.kwargs.action
+        - payload.call.kwargs.actor_email
+        - payload.call.kwargs.api_token
+        - payload.call.kwargs.internal_note
+      exclude: []
+      redact:
+        payload.call.kwargs.actor_email: hash
+        payload.call.kwargs.api_token: mask
+        payload.call.kwargs.internal_note: drop
+      allow_all: false
+      mask: "[MASKED]"
+    abstraction: examples.langgraph_monitor_pipeline.monitor:to_workflow_symbol
+    normalizer:
+      type: mapping
+      mapping:
+        ok: permit
+        deny: reject
+    mode: synchronous
+    mandatory: true
+    deadline_ms: 250
+    priority: 100
+    allowed_reactions:
+      - allow
+      - block
+      - log
+    input_domain: workflow-symbol/v1
+    queue_size: 0
+
+adapters:
+  langgraph:
+    enabled: true
+    adapter_id: monitor-pipeline-graph
+    decision_timeout_ms: 500
+  mcp:
+    enabled: false
+  a2a:
+    enabled: false
+  custom: []

@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AngeloFerrando/agentic-rv/schemas/event-v1.schema.json",
+  "title": "Agentic-RV canonical event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "sequence",
+    "observed_at",
+    "source",
+    "kind",
+    "phase",
+    "classification",
+    "scope",
+    "correlation",
+    "payload",
+    "metadata",
+    "posthoc_reactions",
+    "decision"
+  ],
+  "properties": {
+    "schema_version": {"const": "agentic-rv.event/v1"},
+    "event_id": {"type": "string", "minLength": 1},
+    "sequence": {
+      "oneOf": [
+        {"type": "integer", "minimum": 1},
+        {"type": "null"}
+      ]
+    },
+    "observed_at": {"type": "string", "format": "date-time"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapter_type", "adapter_id"],
+      "properties": {
+        "adapter_type": {"type": "string", "minLength": 1},
+        "adapter_id": {"type": "string", "minLength": 1}
+      }
+    },
+    "kind": {"type": "string", "minLength": 1},
+    "phase": {"type": "string", "minLength": 1},
+    "classification": {
+      "enum": ["observation", "decision"]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trace_id", "run_id", "path", "node", "branch"],
+      "properties": {
+        "trace_id": {"type": ["string", "null"]},
+        "run_id": {"type": ["string", "null"]},
+        "path": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "node": {"type": ["string", "null"]},
+        "branch": {"type": ["string", "null"]}
+      }
+    },
+    "correlation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_id",
+        "parent_event_id",
+        "causal_event_ids",
+        "protocol_ids"
+      ],
+      "properties": {
+        "operation_id": {"type": ["string", "null"]},
+        "parent_event_id": {"type": ["string", "null"]},
+        "causal_event_ids": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "protocol_ids": {"type": "object"}
+      }
+    },
+    "payload": {"type": "object"},
+    "metadata": {"type": "object"},
+    "posthoc_reactions": {
+      "$ref": "#/$defs/reactions"
+    },
+    "decision": {
+      "oneOf": [
+        {"$ref": "#/$defs/decisionPoint"},
+        {"type": "null"}
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"classification": {"const": "decision"}},
+        "required": ["classification"]
+      },
+      "then": {
+        "properties": {
+          "decision": {"$ref": "#/$defs/decisionPoint"}
+        }
+      },
+      "else": {
+        "properties": {
+          "decision": {"type": "null"}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "reaction": {
+      "enum": [
+        "allow",
+        "log",
+        "block",
+        "pause",
+        "request_approval",
+        "replace",
+        "escalate",
+        "abort",
+        "compensate"
+      ]
+    },
+    "reactions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/reaction"}
+    },
+    "decisionPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["supported_reactions", "deadline_ms"],
+      "properties": {
+        "supported_reactions": {"$ref": "#/$defs/reactions"},
+        "deadline_ms": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

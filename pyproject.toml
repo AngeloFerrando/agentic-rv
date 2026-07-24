@@ -1,0 +1,126 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentic-rv"
+version = "0.1.0"
+description = "Formalism-agnostic runtime verification for agentic AI systems"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [
+  { name = "Angelo Ferrando" },
+]
+keywords = [
+  "runtime-verification",
+  "agentic-ai",
+  "langgraph",
+  "model-context-protocol",
+  "agent2agent",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "PyYAML>=6.0.2,<7",
+]
+
+[project.urls]
+Homepage = "https://github.com/AngeloFerrando/agentic-rv"
+Documentation = "https://github.com/AngeloFerrando/agentic-rv#documentation-map"
+Repository = "https://github.com/AngeloFerrando/agentic-rv"
+Issues = "https://github.com/AngeloFerrando/agentic-rv/issues"
+
+[project.optional-dependencies]
+langgraph = [
+  "langgraph>=1.0,<2",
+  "langchain-core>=1.0,<2",
+]
+mcp = [
+  "mcp>=1.0,<2",
+]
+a2a = [
+  "a2a-sdk>=0.3,<2",
+]
+all = [
+  "langgraph>=1.0,<2",
+  "langchain-core>=1.0,<2",
+  "mcp>=1.0,<2",
+  "a2a-sdk>=0.3,<2",
+]
+evaluation = [
+  "matplotlib>=3.9,<4",
+]
+dev = [
+  "build>=1.2",
+  "jsonschema>=4.23,<5",
+  "mypy>=1.15",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.25",
+  "pytest-cov>=6",
+  "ruff>=0.11",
+]
+
+[project.scripts]
+agentic-rv = "agentic_rv.cli:main"
+
+[project.entry-points."agentic_rv.adapters"]
+langgraph = "agentic_rv.adapters.langgraph:LangGraphAdapter"
+mcp = "agentic_rv.adapters.mcp:MCPAdapter"
+a2a = "agentic_rv.adapters.a2a:A2AAdapter"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentic_rv"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "agentic_rv/schemas"
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-config --strict-markers"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.coverage.run]
+branch = true
+source = ["agentic_rv"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 90
+
+[tool.ruff]
+target-version = "py311"
+line-length = 110
+src = ["src", "tests", "examples", "evaluation"]
+
+[tool.ruff.lint]
+select = [
+  "E",
+  "F",
+  "I",
+  "UP",
+  "B",
+  "SIM",
+  "ASYNC",
+  "RUF",
+]
+ignore = [
+  "E501",
+]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["agentic_rv"]
+warn_unreachable = true

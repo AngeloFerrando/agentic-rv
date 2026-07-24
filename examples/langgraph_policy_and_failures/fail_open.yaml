@@ -1,0 +1,117 @@
+schema_version: agentic-rv.deployment/v1
+
+runtime:
+  trace:
+    enabled: false
+    flush_each_record: true
+  policy:
+    strategy: deny_overrides
+    failure_mode: open
+    reject_reaction: block
+    optional_reject_reaction: log
+    observe_reaction: log
+    permit_reaction: allow
+    unsupported_fallback: block
+    posthoc_reject_reaction: log
+    posthoc_error_reaction: log
+    allow_replacement_proposals: false
+  advisory_handler: examples.langgraph_policy_and_failures.monitor:handle_advisory
+
+monitors:
+  - id: alpha-mandatory
+    implementation:
+      type: python
+      factory: examples.langgraph_policy_and_failures.monitor:create_monitor
+      kwargs:
+        verdict: permit
+    subscriptions: [langgraph.tool]
+    projection: &tool_projection
+      include:
+        - event_id
+        - sequence
+        - kind
+        - phase
+        - classification
+        - payload.tool
+        - payload.call
+      exclude: []
+      redact: {}
+      allow_all: false
+      mask: "***"
+    abstraction: examples.langgraph_policy_and_failures.monitor:decision_events_only
+    normalizer: &common_verdict
+      type: common
+    mode: synchronous
+    mandatory: true
+    deadline_ms: 100
+    priority: 100
+    allowed_reactions: [allow, block, log]
+    input_domain: langgraph-tool-decision/v1
+    queue_size: 0
+
+  - id: zeta-mandatory
+    implementation:
+      type: python
+      factory: examples.langgraph_policy_and_failures.monitor:create_monitor
+      kwargs:
+        verdict: permit
+        fail: true
+    subscriptions: [langgraph.tool]
+    projection: *tool_projection
+    abstraction: examples.langgraph_policy_and_failures.monitor:decision_events_only
+    normalizer: *common_verdict
+    mode: synchronous
+    mandatory: true
+    deadline_ms: 100
+    priority: 100
+    allowed_reactions: [allow, block, log]
+    input_domain: langgraph-tool-decision/v1
+    queue_size: 0
+
+  - id: optional-review
+    implementation:
+      type: python
+      factory: examples.langgraph_policy_and_failures.monitor:create_monitor
+      kwargs:
+        verdict: reject
+    subscriptions: [langgraph.tool]
+    projection: *tool_projection
+    abstraction: examples.langgraph_policy_and_failures.monitor:decision_events_only
+    normalizer: *common_verdict
+    mode: synchronous
+    mandatory: false
+    deadline_ms: 100
+    priority: 1000
+    allowed_reactions: [allow, block, log]
+    input_domain: langgraph-tool-decision/v1
+    queue_size: 0
+
+  - id: async-auditor
+    implementation:
+      type: python
+      factory: examples.langgraph_policy_and_failures.monitor:create_monitor
+      kwargs:
+        verdict: reject
+        delay_ms: 25
+    subscriptions: [langgraph.tool]
+    projection: *tool_projection
+    abstraction: examples.langgraph_policy_and_failures.monitor:decision_events_only
+    normalizer: *common_verdict
+    mode: asynchronous
+    mandatory: true
+    deadline_ms: 100
+    priority: 10000
+    allowed_reactions: [log]
+    input_domain: langgraph-tool-decision/v1
+    queue_size: 0
+
+adapters:
+  langgraph:
+    enabled: true
+    adapter_id: policy-example
+    decision_timeout_ms: 300
+  mcp:
+    enabled: false
+  a2a:
+    enabled: false
+  custom: []

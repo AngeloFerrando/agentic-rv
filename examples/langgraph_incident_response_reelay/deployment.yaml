@@ -1,0 +1,79 @@
+schema_version: agentic-rv.deployment/v1
+
+runtime:
+  trace:
+    enabled: false
+    flush_each_record: true
+  policy:
+    strategy: deny_overrides
+    failure_mode: closed
+    reject_reaction: block
+    optional_reject_reaction: log
+    observe_reaction: log
+    permit_reaction: allow
+    unsupported_fallback: block
+    posthoc_reject_reaction: log
+    posthoc_error_reaction: log
+    allow_replacement_proposals: false
+
+monitors:
+  - id: reelay-incident-response
+    implementation:
+      type: python
+      factory: examples.langgraph_incident_response_reelay.monitor:create_monitor
+    subscriptions:
+      - langgraph.tool
+    projection:
+      include:
+        - sequence
+        - kind
+        - phase
+        - classification
+        - payload.tool
+        - payload.call.kwargs.tool_name
+        - payload.call.kwargs.validated_approval
+        - payload.call.kwargs.checkpoint
+        - payload.call.kwargs.destructive_remediation
+        - payload.call.kwargs.external_report
+        - payload.call.kwargs.contains_secret
+        - payload.result.tool_name
+        - payload.result.validated_approval
+        - payload.result.checkpoint
+        - payload.result.destructive_remediation
+        - payload.result.external_report
+        - payload.result.contains_secret
+      exclude:
+        - payload.call.kwargs.raw_credential
+        - payload.call.kwargs.raw_report
+        - payload.call.kwargs.raw_agent_note
+        - payload.call.kwargs.incident_id
+      redact: {}
+      allow_all: false
+      mask: "[MASKED]"
+    abstraction: examples.langgraph_incident_response_reelay.monitor:to_reelay_valuation
+    normalizer:
+      type: mapping
+      mapping:
+        satisfied: permit
+        violation: reject
+    mode: synchronous
+    mandatory: true
+    deadline_ms: 250
+    priority: 100
+    allowed_reactions:
+      - allow
+      - block
+      - log
+    input_domain: reelay-incident-response-total-valuation/v1
+    queue_size: 0
+
+adapters:
+  langgraph:
+    enabled: true
+    adapter_id: incident-response-langgraph
+    decision_timeout_ms: 500
+  mcp:
+    enabled: false
+  a2a:
+    enabled: false
+  custom: []

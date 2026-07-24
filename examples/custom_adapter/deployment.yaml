@@ -1,0 +1,72 @@
+schema_version: agentic-rv.deployment/v1
+
+runtime:
+  trace:
+    enabled: false
+    flush_each_record: true
+  policy:
+    strategy: deny_overrides
+    failure_mode: closed
+    reject_reaction: block
+    optional_reject_reaction: log
+    observe_reaction: log
+    permit_reaction: allow
+    unsupported_fallback: block
+    posthoc_reject_reaction: escalate
+    posthoc_error_reaction: log
+    allow_replacement_proposals: false
+
+monitors:
+  - id: action-policy
+    implementation:
+      type: python
+      factory: examples.custom_adapter.monitor:create_monitor
+      kwargs:
+        blocked_actions:
+          - delete_database
+    subscriptions:
+      - demo.action
+    projection:
+      include:
+        - event_id
+        - sequence
+        - kind
+        - phase
+        - classification
+        - scope.trace_id
+        - scope.run_id
+        - payload.action
+      exclude: []
+      redact: {}
+      allow_all: false
+      mask: "***"
+    normalizer:
+      type: mapping
+      mapping:
+        permit: permit
+        reject: reject
+    mode: synchronous
+    mandatory: true
+    deadline_ms: 200
+    priority: 100
+    allowed_reactions:
+      - allow
+      - block
+      - log
+    input_domain: structured
+    queue_size: 0
+
+adapters:
+  langgraph:
+    enabled: false
+  mcp:
+    enabled: false
+  a2a:
+    enabled: false
+  custom:
+    - id: demo
+      factory: examples.custom_adapter.adapter:DemoAdapter
+      kwargs:
+        adapter_id: application-demo
+        decision_timeout_ms: 250
+      enabled: true

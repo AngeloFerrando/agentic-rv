@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AngeloFerrando/agentic-rv/schemas/trace-record-v1.schema.json",
+  "title": "Agentic-RV JSONL trace record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["trace_schema", "record_type", "recorded_at", "data"],
+  "properties": {
+    "trace_schema": {"const": "agentic-rv.trace/v1"},
+    "record_type": {
+      "enum": ["event", "monitor_response", "decision"]
+    },
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "data": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"record_type": {"const": "event"}},
+        "required": ["record_type"]
+      },
+      "then": {
+        "properties": {
+          "data": {"$ref": "event-v1.schema.json"}
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"record_type": {"const": "monitor_response"}},
+        "required": ["record_type"]
+      },
+      "then": {
+        "properties": {
+          "data": {"$ref": "monitor-response-v1.schema.json"}
+        }
+      }
+    }
+  ]
+}

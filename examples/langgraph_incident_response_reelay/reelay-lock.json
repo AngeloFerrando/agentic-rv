@@ -1,0 +1,16 @@
+{
+  "schema_version": "agentic-rv.external-monitor-lock/v1",
+  "name": "Reelay",
+  "project_url": "https://github.com/doganulus/reelay",
+  "release_url": "https://github.com/doganulus/reelay/releases/tag/25.0.0",
+  "package_url": "https://pypi.org/project/reelay/25.0.0/",
+  "version": "25.0.0",
+  "tag": "25.0.0",
+  "commit": "76bd1dde8a7062a7212e0cb6d99f57929b4c5810",
+  "license": "MPL-2.0",
+  "redistributed_with_agentic_rv": false,
+  "linux_cp311_wheels": {
+    "aarch64_sha256": "e73f929dd8914e2ed52becebb30dfd7d6e13f846b56456d7500b8524e6648caa",
+    "x86_64_sha256": "eb6c20c48859b5342e07a46c1a9d75ee05cbf716e3ed2d5ea3afe549654abfc9"
+  }
+}

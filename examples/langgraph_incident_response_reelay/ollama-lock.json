@@ -1,0 +1,19 @@
+{
+  "schema_version": "agentic-rv.ollama-model-lock/v1",
+  "provider": "Ollama",
+  "model": "llama3.2:3b",
+  "manifest_digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+  "minimum_ollama_version": "0.12.9",
+  "tested_ollama_version": "0.12.9",
+  "model_record": "https://ollama.com/library/llama3.2:3b",
+  "license": "Llama 3.2 Community License",
+  "redistributed_with_agentic_rv": false,
+  "generation": {
+    "seed": 20260723,
+    "temperature": 0,
+    "num_ctx": 4096,
+    "num_predict": 256,
+    "think": false,
+    "keep_alive": "10m"
+  }
+}

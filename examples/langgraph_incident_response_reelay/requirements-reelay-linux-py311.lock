@@ -1,0 +1,6 @@
+# External case-study dependency only. It is intentionally absent from Agentic-RV.
+# Install on CPython 3.11 manylinux x86-64 or AArch64 with:
+# python -m pip install --only-binary=reelay --require-hashes -r requirements-reelay-linux-py311.lock
+reelay==25.0.0 \
+    --hash=sha256:e73f929dd8914e2ed52becebb30dfd7d6e13f846b56456d7500b8524e6648caa \
+    --hash=sha256:eb6c20c48859b5342e07a46c1a9d75ee05cbf716e3ed2d5ea3afe549654abfc9

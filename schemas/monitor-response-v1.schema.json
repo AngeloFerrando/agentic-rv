@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AngeloFerrando/agentic-rv/schemas/monitor-response-v1.schema.json",
+  "title": "Agentic-RV normalized monitor response v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "monitor_id",
+    "status",
+    "verdict",
+    "native_verdict",
+    "diagnostics",
+    "replacement",
+    "final",
+    "mandatory",
+    "priority",
+    "allowed_reactions",
+    "latency_ms",
+    "late"
+  ],
+  "properties": {
+    "schema_version": {"const": "agentic-rv.monitor-response/v1"},
+    "event_id": {"type": "string", "minLength": 1},
+    "monitor_id": {"type": "string", "minLength": 1},
+    "status": {
+      "enum": ["returned", "no_verdict", "timeout", "error"]
+    },
+    "verdict": {
+      "enum": ["permit", "reject", "inconclusive", "error"]
+    },
+    "native_verdict": {},
+    "diagnostics": {"type": "object"},
+    "replacement": {},
+    "final": {"type": ["boolean", "null"]},
+    "mandatory": {"type": "boolean"},
+    "priority": {"type": "integer"},
+    "allowed_reactions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "allow",
+          "log",
+          "block",
+          "pause",
+          "request_approval",
+          "replace",
+          "escalate",
+          "abort",
+          "compensate"
+        ]
+      }
+    },
+    "latency_ms": {"type": "number", "minimum": 0},
+    "late": {"type": "boolean"}
+  }
+}

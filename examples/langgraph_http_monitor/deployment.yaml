@@ -1,0 +1,72 @@
+schema_version: agentic-rv.deployment/v1
+
+runtime:
+  trace:
+    enabled: false
+    flush_each_record: true
+  policy:
+    strategy: deny_overrides
+    failure_mode: closed
+    reject_reaction: block
+    optional_reject_reaction: log
+    observe_reaction: log
+    permit_reaction: allow
+    unsupported_fallback: block
+    posthoc_reject_reaction: escalate
+    posthoc_error_reaction: log
+    allow_replacement_proposals: false
+
+monitors:
+  - id: local-http-policy
+    implementation:
+      type: http
+      # The example application replaces this development URL with the local
+      # server's ephemeral port. In production, configure the real HTTPS URL.
+      url: http://127.0.0.1:8765/monitor
+      allow_insecure_http: true
+      timeout_seconds: 1.0
+      retries: 0
+      retry_backoff_seconds: 0.05
+      verify_tls: true
+      max_response_bytes: 16384
+      headers: {}
+    subscriptions:
+      - langgraph.tool
+    projection:
+      include:
+        - event_id
+        - sequence
+        - kind
+        - phase
+        - classification
+        - scope.trace_id
+        - scope.run_id
+        - payload.tool
+        - payload.call
+      exclude: []
+      redact: {}
+      allow_all: false
+      mask: "***"
+    normalizer:
+      type: common
+    mode: synchronous
+    mandatory: true
+    deadline_ms: 1000
+    priority: 100
+    allowed_reactions:
+      - allow
+      - block
+      - log
+    input_domain: structured
+    queue_size: 0
+
+adapters:
+  langgraph:
+    enabled: true
+    adapter_id: http-monitored-graph
+    decision_timeout_ms: 1500
+  mcp:
+    enabled: false
+  a2a:
+    enabled: false
+  custom: []

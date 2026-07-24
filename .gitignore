@@ -151,11 +151,18 @@ activemq-data/
 .env
 .envrc
 .venv
+.venv*/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+
+# Local operating-system metadata
+.DS_Store
+
+# Generated paper/evaluation runs are retained locally, not versioned.
+evaluation-results/
 
 # Spyder project settings
 .spyderproject

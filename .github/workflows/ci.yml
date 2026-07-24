@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Static analysis
+        run: |
+          ruff check src tests examples evaluation
+          ruff format --check src tests examples evaluation
+          mypy src/agentic_rv
+      - name: Test core without optional SDKs
+        run: pytest
+      - name: Build and smoke-test the distribution
+        if: matrix.python-version == '3.11'
+        run: |
+          python -m build
+          python -m agentic_rv.cli validate examples/custom_adapter/deployment.yaml --compact
+
+  integrations:
+    name: Optional SDK integrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install every integration
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[all,dev]"
+      - name: Test with real SDKs and enforce coverage
+        run: pytest --cov=agentic_rv --cov-report=term-missing --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage.xml
+
+  evaluation:
+    name: Evaluation artifact smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install integrations and reporting dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[all,dev,evaluation]"
+      - name: Test the evaluation artifact
+        run: pytest -q tests/evaluation
+      - name: Run and regenerate a minimal fresh-process report
+        run: |
+          evaluation_output="${{ runner.temp }}/agentic-rv-evaluation"
+          python -m evaluation.benchmarks run \
+            --profile quick \
+            --output "$evaluation_output" \
+            --workers 1 \
+            --warmup-batches 0 \
+            --batches 1 \
+            --target-batch-ms 2 \
+            --bootstrap-resamples 100 \
+            --conditions direct.callable,langgraph.tool.m0,trace.off,trace.buffered,intervention.allow,intervention.block
+          python -m evaluation.benchmarks report --input "$evaluation_output"
+          test -s "$evaluation_output/raw.csv"
+          test -s "$evaluation_output/metadata.json"
+          test -s "$evaluation_output/table.md"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evaluation-smoke
+          path: ${{ runner.temp }}/agentic-rv-evaluation
+
+  external-monitor:
+    name: External Reelay case study
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install Agentic-RV without an external monitor
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[langgraph,dev]"
+      - name: Install the hash-locked Reelay wheel
+        run: >-
+          python -m pip install
+          --only-binary=reelay
+          --require-hashes
+          -r examples/langgraph_incident_response_reelay/requirements-reelay-linux-py311.lock
+      - name: Preflight the fixed Rye specification in a subprocess
+        run: python -m examples.langgraph_incident_response_reelay.preflight
+      - name: Run the external-monitor integration tests
+        run: |
+          pytest -q tests/examples/test_incident_response_ollama.py
+          pytest -q tests/examples/test_langgraph_incident_response_reelay.py
+          pytest -q tests/evaluation/test_reelay_optional.py

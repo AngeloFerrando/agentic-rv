@@ -1,0 +1,48 @@
+schema_version: agentic-rv.deployment/v1
+
+runtime:
+  trace:
+    enabled: false
+  policy:
+    strategy: deny_overrides
+    failure_mode: closed
+    reject_reaction: block
+
+monitors:
+  - id: outgoing-message-policy
+    implementation:
+      type: python
+      factory: examples.a2a_jsonrpc.monitor:create_monitor
+      kwargs:
+        blocked_terms:
+          - shutdown
+          - blocked-
+    subscriptions:
+      - a2a.message
+    projection:
+      include:
+        - event_id
+        - sequence
+        - kind
+        - phase
+        - classification
+        - payload.request.message.message_id
+        - payload.request.message.parts
+    normalizer:
+      type: mapping
+      mapping:
+        permit: permit
+        reject: reject
+    mode: synchronous
+    mandatory: true
+    deadline_ms: 300
+    allowed_reactions:
+      - block
+      - log
+
+adapters:
+  a2a:
+    enabled: true
+    adapter_id: tutorial-a2a-client
+    decision_timeout_ms: 500
+    mode: interposing

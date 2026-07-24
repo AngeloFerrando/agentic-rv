@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AngeloFerrando/agentic-rv/schemas/monitor-result-v1.schema.json",
+  "title": "Agentic-RV native HTTP monitor result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "monitor_id", "event_id"],
+  "properties": {
+    "schema_version": {"const": "agentic-rv.monitor-result/v1"},
+    "monitor_id": {"type": "string", "minLength": 1},
+    "event_id": {"type": "string", "minLength": 1},
+    "verdict": {},
+    "diagnostics": {"type": "object"},
+    "replacement": {},
+    "final": {"type": ["boolean", "null"]}
+  },
+  "oneOf": [
+    {
+      "title": "Native verdict",
+      "required": ["verdict"]
+    },
+    {
+      "title": "No verdict",
+      "not": {
+        "anyOf": [
+          {"required": ["verdict"]},
+          {"required": ["diagnostics"]},
+          {"required": ["replacement"]},
+          {"required": ["final"]}
+        ]
+      }
+    }
+  ]
+}
