@@ -1,6 +1,6 @@
 # Agentic-RV
 
-Formalism-agnostic runtime verification for agentic AI systems.
+Formalism-agnostic Runtime Verification for agentic AI systems.
 
 Agentic-RV connects an agent runtime to one or more user-supplied monitors without
 requiring either side to understand the other. Adapters translate framework and
