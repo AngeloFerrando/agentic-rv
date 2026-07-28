@@ -20,7 +20,7 @@ MONITOR_RESULT_SCHEMA = "agentic-rv.monitor-result/v1"
 MONITOR_RESPONSE_SCHEMA = "agentic-rv.monitor-response/v1"
 TRACE_SCHEMA = "agentic-rv.trace/v1"
 
-JSONScalar: TypeAlias = None | bool | int | float | str
+JSONScalar: TypeAlias = bool | int | float | str | None
 JSONValue: TypeAlias = JSONScalar | Mapping[str, "JSONValue"] | Sequence["JSONValue"]
 
 

@@ -41,7 +41,7 @@ DEFAULT_PROJECTION_INCLUDE = (
 )
 
 _ENV_KEY = "$env"
-_JSONScalar: TypeAlias = None | bool | int | float | str
+_JSONScalar: TypeAlias = bool | int | float | str | None
 
 
 class ConfigPath:

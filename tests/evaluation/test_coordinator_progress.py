@@ -3,17 +3,17 @@ from __future__ import annotations
 import csv
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
-
 from evaluation.benchmarks import HARNESS_SCHEMA
 from evaluation.benchmarks.coordinator import run_benchmarks
 from evaluation.benchmarks.profiles import BenchmarkProfile
 
 
-def test_run_benchmarks_writes_partial_results_before_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_run_benchmarks_writes_partial_results_before_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     output = tmp_path / "evaluation-output"
     profile = BenchmarkProfile(
         name="quick",
@@ -28,10 +28,7 @@ def test_run_benchmarks_writes_partial_results_before_failure(tmp_path: Path, mo
     def fake_run(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
         nonlocal calls
         calls += 1
-        if "--output" in command:
-            output_path = Path(command[command.index("--output") + 1])
-        else:
-            output_path = None
+        output_path = Path(command[command.index("--output") + 1]) if "--output" in command else None
 
         payload = {
             "schema": HARNESS_SCHEMA,
@@ -65,7 +62,11 @@ def test_run_benchmarks_writes_partial_results_before_failure(tmp_path: Path, mo
             if calls == 1:
                 return subprocess.CompletedProcess(args=command, returncode=0, stdout="", stderr="")
             raise subprocess.TimeoutExpired(cmd=command, timeout=1.0)
-        if command[:2] == ["git", "status"] or command[:2] == ["git", "rev-parse"] or command[:2] == ["git", "branch"]:
+        if (
+            command[:2] == ["git", "status"]
+            or command[:2] == ["git", "rev-parse"]
+            or command[:2] == ["git", "branch"]
+        ):
             return subprocess.CompletedProcess(args=command, returncode=0, stdout="", stderr="")
         if command[:2] == ["sysctl", "-n"]:
             return subprocess.CompletedProcess(args=command, returncode=0, stdout="", stderr="")
@@ -101,7 +102,9 @@ def test_run_benchmarks_writes_partial_results_before_failure(tmp_path: Path, mo
     assert metadata["completed_workers"] == 1
 
 
-def test_run_benchmarks_overwrites_existing_artifacts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_run_benchmarks_overwrites_existing_artifacts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     output = tmp_path / "evaluation-output"
     output.mkdir(parents=True, exist_ok=True)
     (output / "metadata.json").write_text('{"status": "stale"}', encoding="utf-8")

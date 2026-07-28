@@ -27,7 +27,7 @@ class Monitor(Protocol):
     def evaluate(
         self,
         request: MonitorRequest,
-    ) -> MonitorResult | JSONValue | None | Awaitable[MonitorResult | JSONValue | None]:
+    ) -> MonitorResult | JSONValue | Awaitable[MonitorResult | JSONValue | None] | None:
         """Consume one ordered observation and optionally return a native verdict."""
 
 
